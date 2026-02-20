@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: perseverance-remover-worker
+  labels:
+    app: perseverance-remover-worker
+spec:
+  selector:
+    matchLabels:
+      app: perseverance-remover-worker
+  template:
+    metadata:
+      labels:
+        app: perseverance-remover-worker
+        role: perseverance-remover-worker
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-nodepool: perseverance-server
+      containers:
+        - name: perseverance-remover-worker
+          image: gcr.io/tubebiz/perseverance
+          command: ["php", "artisan", "queue:work", "redis", "--tries=1", "--backoff=3000", "--timeout=120", "--queue=remover"]
+          envFrom:
+            - configMapRef:
+                name: perseverance
+            - secretRef:
+                name: perseverance

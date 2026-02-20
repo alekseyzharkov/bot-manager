@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: perseverance-nginx-defaultvhost
+data:
+  default.conf: |
+    limit_req_zone $binary_remote_addr zone=login:32m rate=1r/s;
+
+    upstream php-fpm {
+      server unix:/sockets/php-fpm.sock;
+    }
+
+    server {
+      listen   80;
+      server_name _;
+
+      root /sockets/public;
+      index index.php;
+
+      error_page   500 502 503 504  /error_page.html;
+
+      add_header X-Request-ID $request_id;
+
+      if ( $http_user_agent ~* (AhrefsBot|MJ12bot|rogerBot|MegaIndex.ru/2.0|ia_archiver|bingbot|Baiduspider|archive.org_bot|BLEXBot|LinkpadBot|spbot|Serpstatbot) ) {
+        return 403;
+      }
+      
+      location / {
+        root /sockets/public;
+        try_files $uri $uri/ /index.php$is_args$args;
+      }
+
+      location ^~ /admin {
+        allow 52.18.41.245;
+        allow 54.194.2.114;
+        allow 54.194.113.130;
+        allow 104.199.16.65;
+        deny all;
+        root /sockets/public;
+        access_log /dev/stdout fluentd if=$loggable;
+        try_files $uri $uri/ /index.php$is_args$args;
+      }
+
+      location ~ \.php$ {
+        root /src/public;
+        access_log /dev/stdout fluentd if=$loggable;
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        fastcgi_pass php-fpm;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+        fastcgi_param HTTP_X_FORWARDED_PROTO https;
+      }
+
+      location ~* ^.+\.(jpe?g|png|gif|bmp|ico|svg|tif|tiff|css|js|ttf|otf|webp|woff2?|txt|csv|rtf|doc|docx|xls|xlsx|ppt|pptx|odf|odp|ods|odt|pdf|psd|ai|eot|eps|ps|zip|tar|tgz|gz|rar|bz2|7z|aac|m4a|mp3|mp4|ogg|wav|wma|3gp|avi|flv|m4v|mkv|mov|mpeg|mpg|wmv|exe|iso|dmg|swf)$ {
+        expires 7d;
+        access_log off;
+        root /sockets/public;
+      }
+    }

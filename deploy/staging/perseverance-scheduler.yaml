@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: perseverance-scheduler
+  labels:
+    app: perseverance
+spec:
+  schedule: "*/1 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: perseverance-worker
+              image: gcr.io/tubebiz/perseverance
+              command: ["php", "artisan", "schedule:run"]
+              envFrom:
+                - configMapRef:
+                    name: perseverance
+                - secretRef:
+                    name: perseverance
+          nodeSelector:
+            cloud.google.com/gke-nodepool: perseverance-server
+          restartPolicy: "OnFailure"

@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: perseverance
+  labels:
+    role: perseverance
+spec:
+  selector:
+    matchLabels:
+      role: perseverance
+  template:
+    metadata:
+      labels:
+        role: perseverance
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-nodepool: perseverance-server
+      containers:
+        - name: perseverance-nginx
+          image: nginx:1.17
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: perseverance-sockets
+              mountPath: /sockets
+            - name: perseverance-nginx
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+            - name: perseverance-nginx-defaultvhost
+              mountPath: /etc/nginx/sites-enabled/default.conf
+              subPath: default.conf
+            - name: perseverance-nginx-cloudflare
+              mountPath: /etc/nginx/cloudflare-real-ip.conf
+              subPath: cloudflare-real-ip.conf
+        - name: perseverance-php-fpm
+          image: gcr.io
+          command: ["/bin/bash"]
+          args: ["-c","./contrib/start-php-fpm.sh"]
+          ports:
+            - containerPort: 80
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 10
+          env:
+            - name: SOCKET
+              value: /sockets/php-fpm.sock
+          envFrom:
+            - configMapRef:
+                name: perseverance
+            - secretRef:
+                name: perseverance
+          volumeMounts:
+            - name: perseverance-sockets
+              mountPath: /sockets
+            - name: perseverance-php-fpm
+              mountPath: /usr/local/etc/php-fpm.conf
+              subPath: php-fpm.conf
+      volumes:
+        - name: perseverance-nginx
+          configMap:
+            name: perseverance-nginx
+        - name: perseverance-nginx-cloudflare
+          configMap:
+            name: perseverance-nginx-cloudflare
+        - name: perseverance-nginx-defaultvhost
+          configMap:
+            name: perseverance-nginx-defaultvhost
+        - name: perseverance-php-fpm
+          configMap:
+            name: perseverance-php-fpm
+        - name: perseverance-sockets
+          emptyDir: {}

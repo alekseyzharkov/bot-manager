@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     *
+     * @return void
+     */
+    public function up()
+    {
+        Schema::create('proxies', function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->enum('type', ['http', 'socks5']);
+            $table->enum('status', ['active', 'frozen']);
+            $table->string('host');
+            $table->unsignedSmallInteger('port');
+            $table->string('login');
+            $table->string('password');
+            $table->string('reset_url')->nullable();
+            $table->text('description')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     *
+     * @return void
+     */
+    public function down()
+    {
+        Schema::dropIfExists('proxies');
+    }
+};

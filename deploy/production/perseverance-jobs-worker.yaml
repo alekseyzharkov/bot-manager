@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: perseverance-jobs-worker
+  labels:
+    app: perseverance-jobs-worker
+spec:
+  selector:
+    matchLabels:
+      app: perseverance-jobs-worker
+  template:
+    metadata:
+      labels:
+        app: perseverance-jobs-worker
+        role: perseverance-jobs-worker
+    spec:
+      nodeSelector:
+        cloud.google.com/gke-nodepool: perseverance-server
+      containers:
+        - name: perseverance-jobs-worker
+          image: gcr.io/tubebiz/perseverance
+          command: ["php", "artisan", "queue:work", "redis", "--tries=5", "--backoff=100", "--timeout=120", "--queue=jobs"]
+          envFrom:
+            - configMapRef:
+                name: perseverance
+            - secretRef:
+                name: perseverance
